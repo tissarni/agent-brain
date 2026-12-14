@@ -139,6 +139,14 @@ that names an output line names one inside those 40, or the run cannot see it ei
   reachable, credentials, the test user's rights) is checked in §7 task 1, before any long
   suite, and §4 lists those checks in the same order. A missing precondition is reported
   as a precondition, not as a failed check.
+- **A hashed or counted block is measured from the brief file, never typed.** When a brief
+  embeds text the run must reproduce exactly (a skill body, a config) with a checksum or a
+  line count, fence it, write the brief, then compute the count and hash from the fenced
+  lines of the written file (`sed -n 'A,Bp' <brief> | wc -l` and `| sha256sum`) and paste
+  those. Never carry a number over from the draft or state the same count twice by hand: a
+  stray line break from wrapping makes the printed block differ from the hashed text, and
+  `brief-check` does not compare either. A line inside the block that must not wrap is
+  checked by that same measurement.
 
 Time every check command before you write it in, and state its measured seconds beside it.
 Each one must finish well inside the 600 s Bash timeout on its own, and the run and the
