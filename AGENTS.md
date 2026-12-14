@@ -12,6 +12,27 @@ Read `AGENTS.local.md` next, if it exists: it adds to this file and wins on a co
 - Pick model and effort once at session start and never switch mid-session: a switch
   discards the whole prompt cache.
 
+## Command labels
+Every command handed to the user to run carries one label, on the line directly above its
+code block, so the risk is known before the command is read. This holds for every agent,
+every skill and every command a skill prints. The three labels:
+
+- **Read only**: changes nothing. Reads, lists, queries, status checks, dry runs.
+- **Write**: creates or changes state, and a plain undo exists. Edits a file, commits,
+  pushes a branch, installs, starts or restarts a service, launches a stage.
+- **Destructive**: deletes or overwrites something with no plain undo. `rm`, a dropped
+  table or volume, `DELETE` or `TRUNCATE`, `git reset --hard`, a force push, a prune, a
+  flush, an overwrite of a file that is not versioned.
+
+Rules:
+
+- One label per code block. A block with several commands takes its highest label.
+- When unsure between two labels, take the higher one.
+- A **Destructive** block also says, in one line above it, what is lost.
+- A command that is **Read only** only with a flag (`--dry-run`, `--check`) is labelled
+  for the form printed, and the real form is printed as its own labelled block.
+- Never join a **Destructive** command to others in one block: it gets its own.
+
 ## Vault structure
 | Folder | Purpose |
 |---|---|
