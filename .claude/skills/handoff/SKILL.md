@@ -129,6 +129,25 @@ Write every check command quiet: `set -o pipefail; <command> 2>&1 | tail -n 40`,
 keeps the exit code and the last 40 lines. Run vitest with `--reporter=dot`. A criterion
 that names an output line names one inside those 40, or the run cannot see it either.
 
+- **pytest counts: no `-q`.** The launcher already exports `PYTEST_ADDOPTS=-q`; a second
+  `-q` prints dots only and the `N passed` line a floor needs is gone. Write plain
+  `pytest …` and read `N passed`.
+- **Log lines from a long run: grep, never tail.** A long check that needs a log line greps
+  the full output for it instead of the 40-line tail above (`… 2>&1 | grep -E 'LINE_A|LINE_B|passed|failed'`);
+  a tail window cut a required line and closed a passing brief as FAIL.
+- **Preconditions are task 1.** What a long suite needs before it can pass (the stack
+  reachable, credentials, the test user's rights) is checked in §7 task 1, before any long
+  suite, and §4 lists those checks in the same order. A missing precondition is reported
+  as a precondition, not as a failed check.
+- **A hashed or counted block is measured from the brief file, never typed.** When a brief
+  embeds text the run must reproduce exactly (a skill body, a config) with a checksum or a
+  line count, fence it, write the brief, then compute the count and hash from the fenced
+  lines of the written file (`sed -n 'A,Bp' <brief> | wc -l` and `| sha256sum`) and paste
+  those. Never carry a number over from the draft or state the same count twice by hand: a
+  stray line break from wrapping makes the printed block differ from the hashed text, and
+  `brief-check` does not compare either. A line inside the block that must not wrap is
+  checked by that same measurement.
+
 Time every check command before you write it in, and state its measured seconds beside it.
 Each one must finish well inside the 600 s Bash timeout on its own, and the run and the
 close stage each run them one per call, so never write two long checks as a single chained

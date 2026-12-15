@@ -291,6 +291,39 @@ case_ctx_garbage() {
   [ "$rc" = 0 ] && [ -z "$out" ] && pass ctx-garbage || fail ctx-garbage "rc=$rc out=$out"
 }
 
+# ctx_run_at <case> <tokens> <timestamp>: as ctx_run, with a transcript line that carries
+# a timestamp beside the usage.
+ctx_run_at() {
+  local t="$TMP/$1"
+  mkdir -p "$t/home/.claude/projects/p" "$t/tmp" "$t/brain"
+  cp "$ROOT/context-guard.sh" "$t/brain/"
+  echo 'CONTEXT_GUARD_THRESHOLD=1000' > "$t/brain/brain.env"
+  echo "{\"timestamp\":\"$3\",\"message\":{\"usage\":{\"cache_read_input_tokens\":$2}}}" > "$t/home/.claude/projects/p/S1.jsonl"
+  out=$(printf '%s' '{"session_id":"S1"}' | HOME="$t/home" TMPDIR="$t/tmp" sh "$t/brain/context-guard.sh" 2>/dev/null); rc=$?
+}
+
+# The warning comes on every prompt above the threshold, not once per session.
+case_ctx_repeats() {
+  ctx_run ctx-repeats 2000 '{"session_id":"S1"}'; local first=$out
+  ctx_run ctx-repeats 2000 '{"session_id":"S1"}'
+  case "$first" in *'Context at 2k'*) ;; *) fail ctx-repeats "first=$first"; return ;; esac
+  case "$out" in *'Context at 2k'*) pass ctx-repeats ;; *) fail ctx-repeats "second=$out" ;; esac
+}
+
+case_ctx_stale() {
+  ctx_run_at ctx-stale 200000 2020-01-01T00:00:00.000Z
+  [ "$rc" = 0 ] && [ "$(printf '%s\n' "$out" | wc -l)" = 1 ] \
+    && printf '%s' "$out" | python3 -c 'import json,sys; m=json.load(sys.stdin)["systemMessage"]; assert "Cache expired" in m and "Context at 200k" in m' 2>/dev/null \
+    && pass ctx-stale || fail ctx-stale "rc=$rc out=$out"
+}
+
+case_ctx_stale_fresh() {
+  ctx_run_at ctx-stale-fresh 200000 "$(date -u +%Y-%m-%dT%H:%M:%S.000Z)"
+  [ "$rc" = 0 ] \
+    && printf '%s' "$out" | python3 -c 'import json,sys; m=json.load(sys.stdin)["systemMessage"]; assert "Cache expired" not in m and "Context at 200k" in m' 2>/dev/null \
+    && pass ctx-stale-fresh || fail ctx-stale-fresh "rc=$rc out=$out"
+}
+
 case_guard_run_commands
 case_guard_this_brain
 case_guard_nested_brain
@@ -305,6 +338,9 @@ case_guard_fail_open
 case_ctx_warns
 case_ctx_quiet
 case_ctx_garbage
+case_ctx_repeats
+case_ctx_stale
+case_ctx_stale_fresh
 
 echo "$passed passed, $failed failed"
 [ "$failed" -eq 0 ]
