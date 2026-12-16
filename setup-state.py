@@ -23,7 +23,7 @@ def kit_ready(kit, brain, home):
         config = (home / '.config/handoff/config.env').read_text().splitlines()
     except OSError:
         return False
-    for key, value in {'VAULT': str(brain), 'HANDOFF_DEFAULTS': '02-projects/_templates/handoff-defaults.yml',
+    for key, value in {'VAULT': str(brain), 'HANDOFF_DEFAULTS': '_templates/handoff-defaults.yml',
                        'HANDOFF_PROJECTS': '02-projects'}.items():
         lines = [line for line in config if line.startswith(key + '=')]
         if lines != [key + '=' + value]:

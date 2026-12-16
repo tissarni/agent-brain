@@ -5,7 +5,7 @@ description: Scaffold a new main project or sub-project in the vault. Use when u
 
 Arguments: project name in kebab-case, optionally `under <main>` (e.g. `login-timeout under web-app`).
 
-Read `02-projects/_templates/CONVENTION.md` first — it is the contract. Templates live beside it.
+Read `_templates/CONVENTION.md` first — it is the contract. Templates live beside it.
 
 ## Step 1 — main or sub?
 If `under <main>` was given, it is a **sub**. Otherwise decide, and state which you chose:

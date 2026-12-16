@@ -78,7 +78,7 @@ run-session:
 ---
 ```
 
-Resolve those two blocks from `02-projects/_templates/handoff-defaults.yml` — one
+Resolve those two blocks from `_templates/handoff-defaults.yml` — one
 small read — applying, first hit wins: what the user said when invoking this skill
 ("handoff login-timeout, xhigh effort"), then the `per-main:` override for this
 brief's main, then `defaults:`. Stamp the **resolved** values, never a reference to

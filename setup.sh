@@ -403,6 +403,35 @@ if [ "$MODE" = update ]; then
   fi
 fi
 
+# ---- Guard: nothing may be left in the old templates folder ------------------------------
+# The templates moved to _templates/ at the brain root. This only reports; it moves nothing.
+guard_old_templates() {
+  local old="$BRAIN/02-projects/_templates" left f tracked
+  [ -d "$old" ] || return 0
+  left=$(find "$old" -type f | sort)
+  [ -n "$left" ] || return 0
+  {
+    echo "setup.sh: files are left in 02-projects/_templates/, the old place of the templates:"
+    printf '%s\n' "$left" | sed "s#^$BRAIN/#  #"
+    echo "Move each one to _templates/ and commit, then run setup.sh again:"
+    while IFS= read -r f; do
+      f=${f#"$BRAIN"/}
+      if git -C "$BRAIN" ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then tracked=git; else tracked=plain; fi
+      if [ "$tracked" = git ]; then
+        echo "  git mv \"$f\" \"_templates/${f##*/}\""
+      else
+        echo "  mv \"$f\" \"_templates/${f##*/}\""
+      fi
+    done <<< "$left"
+    echo "  git add -A && git commit -m 'move templates to _templates/'"
+    if [ -f "$BRAIN/_templates/handoff-defaults.yml" ]; then
+      echo "_templates/handoff-defaults.yml exists too: compare the two settings files and keep one."
+    fi
+  } >&2
+  exit 1
+}
+guard_old_templates
+
 # ---- Step 4: seeds ----------------------------------------------------------------
 step "4. Seeds"
 fill_placeholders() { # literal replacement, no regex
@@ -592,7 +621,7 @@ if [ "$KIT_OK" = 1 ] && [ "$KIT_SKIP" = 0 ]; then
   if python3 -I "$BRAIN/setup-state.py" kit "$KIT" "$BRAIN"; then
     say "kit components verified: no reinstall needed"
   else
-    bash "$KIT/install.sh" --vault "$BRAIN" --defaults 02-projects/_templates/handoff-defaults.yml --projects 02-projects || KIT_OK=0
+    bash "$KIT/install.sh" --vault "$BRAIN" --defaults _templates/handoff-defaults.yml --projects 02-projects || KIT_OK=0
   fi
   if [ "$KIT_OK" = 1 ] && [ "$KIT_CUSTOM" = 1 ]; then env_set SETUP_KIT "$KIT"; fi
 fi
@@ -785,7 +814,7 @@ setup_hermes() {
     return
   fi
   if [ "$KIT_OK" = 1 ] && { [ ! -d "$HOME/.hermes/profiles/review" ] || [ ! -d "$HOME/.hermes/profiles/run" ] || [ ! -d "$HOME/.hermes/profiles/close" ]; }; then
-    bash "$KIT/install.sh" --vault "$BRAIN" --defaults 02-projects/_templates/handoff-defaults.yml --projects 02-projects --hermes-profiles \
+    bash "$KIT/install.sh" --vault "$BRAIN" --defaults _templates/handoff-defaults.yml --projects 02-projects --hermes-profiles \
       || record_bad "hermes profiles" "run the kit installer with --hermes-profiles"
   fi
   say "hermes: set its provider and log in (see '## Hermes profiles' in $KIT/README.md)"

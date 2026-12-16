@@ -15,7 +15,7 @@ first, any tool that reads `AGENTS.md` in principle).
   after `AGENTS.md` and wins on a conflict.
 - [SKILLS.md](SKILLS.md) — what each of the 18 template skills does and when it runs; a brain
   may add its own.
-- [CONVENTION.md](02-projects/_templates/CONVENTION.md) — mains and subs, the frontmatter
+- [CONVENTION.md](_templates/CONVENTION.md) — mains and subs, the frontmatter
   schema, the status vocabulary.
 
 ## Layout
@@ -24,7 +24,8 @@ first, any tool that reads `AGENTS.md` in principle).
 |---|---|
 | `00-inbox/` | Raw captures, filed by hand |
 | `01-daily/` | Daily notes, `YYYY-MM-DD.md`, written by `/day-log` |
-| `02-projects/` | Mains and their subs; `_templates/` holds the templates and `handoff-defaults.yml` |
+| `02-projects/` | Mains and their subs |
+| `_templates/` | The project templates, and `handoff-defaults.yml`, your settings |
 | `03-knowledge/` | Permanent reference notes |
 | `05-weekly/` | Weekly recaps, `YYYY-WNN.md`, written by `/week-recap` |
 | `.agents/skills/` | The canonical skills — edit here |

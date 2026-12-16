@@ -28,12 +28,12 @@ sync-skills.sh
 .gitignore
 
 # Project templates
-02-projects/_templates/ADR-*-template.md
-02-projects/_templates/CONVENTION.md
-02-projects/_templates/main-context.md
-02-projects/_templates/plan.md
-02-projects/_templates/sub-context.md
-02-projects/_templates/sub-current.md
+_templates/ADR-*-template.md
+_templates/CONVENTION.md
+_templates/main-context.md
+_templates/plan.md
+_templates/sub-context.md
+_templates/sub-current.md
 
 # Obsidian core settings
 .obsidian/app.json

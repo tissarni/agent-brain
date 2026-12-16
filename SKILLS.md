@@ -192,7 +192,7 @@ word for word, no other line is touched, and it never asks before writing.
 **When:** "new project", "init project X", "new subproject".
 **Argument:** kebab-case name, optionally `under <main>`.
 
-Reads `02-projects/_templates/CONVENTION.md` first — that is the contract.
+Reads `_templates/CONVENTION.md` first — that is the contract.
 
 Decides **main** vs **sub** and states which it chose. A main is one deployable system
 that would survive deleting every feature planned for it; a sub is one feature, incident,
@@ -363,7 +363,7 @@ code wins), and **§10 What this brief may be wrong about**, which is where the 
 starts.
 
 **Model, effort, permission posture and ponytail mode per session** come from
-`02-projects/_templates/handoff-defaults.yml` — global defaults, optional `per-main:`
+`_templates/handoff-defaults.yml` — global defaults, optional `per-main:`
 overrides, and whatever you say when you invoke the skill wins over both. The resolved
 values are stamped into the brief's frontmatter as `review-session:` / `run-session:`,
 so the brief records what its run was actually given. Both sessions are interactive and

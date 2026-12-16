@@ -20,7 +20,7 @@ SEEDS=(
   .seed/AGENTS.local.md
   .seed/brain.env
   .seed/docs-exclude.txt
-  .seed/02-projects/_templates/handoff-defaults.yml
+  .seed/_templates/handoff-defaults.yml
   .seed/02-projects/example/context.md
   .seed/02-projects/example/_index.md
   "$SUB/context.md"
@@ -64,7 +64,7 @@ case_seed_brain_env() {
 }
 
 case_seed_defaults_generic() {
-  local f="$ROOT/.seed/02-projects/_templates/handoff-defaults.yml" out
+  local f="$ROOT/.seed/_templates/handoff-defaults.yml" out
   /usr/bin/grep -q -x 'per-main:' "$f" || { fail seed-defaults-generic "no bare per-main: line"; return; }
   /usr/bin/grep -q -x "  notify: ''" "$f" || { fail seed-defaults-generic "no notify: ''"; return; }
   out=$(awk '/^per-main:/{p=1;next} /^[^ #]/{p=0} p && /^ +[^ #]/{print}' "$f")
