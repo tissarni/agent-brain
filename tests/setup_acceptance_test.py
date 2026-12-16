@@ -275,7 +275,7 @@ class AcceptanceTests(unittest.TestCase):
         home = self.root / 'devin-home'
         config = home / '.config/handoff'
         config.mkdir(parents=True)
-        config.joinpath('config.env').write_text('VAULT=' + str(self.fixture['notes']) + '\nHANDOFF_DEFAULTS=02-projects/_templates/handoff-defaults.yml\nHANDOFF_PROJECTS=02-projects\n')
+        config.joinpath('config.env').write_text('VAULT=' + str(self.fixture['notes']) + '\nHANDOFF_DEFAULTS=_templates/handoff-defaults.yml\nHANDOFF_PROJECTS=02-projects\n')
         env = dict(self.env, HOME=str(home), PATH=str(bins) + os.pathsep + self.env['PATH'])
         result = subprocess.run([sys.executable, str(ROOT / 'setup-check.py'), '--brain', str(self.fixture['notes']), '--backend', 'devin'], env=env, text=True, capture_output=True)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)

@@ -39,6 +39,7 @@ Rules:
 | 00-inbox/ | Raw captures, unfiled |
 | 01-daily/ | Daily notes YYYY-MM-DD.md |
 | 02-projects/ | Main projects, each with subprojects/ under it |
+| _templates/ | Project templates, and `handoff-defaults.yml` (your settings) |
 | 03-knowledge/ | Permanent reference notes |
 | 05-weekly/ | Weekly review notes YYYY-WNN.md |
 
@@ -79,7 +80,7 @@ the kit refuses a plan on the clone the installed commands run from. The kit fol
 section's ban on that word.
 
 ## What is a project?
-Exactly two levels. Full contract: `02-projects/_templates/CONVENTION.md`.
+Exactly two levels. Full contract: `_templates/CONVENTION.md`.
 
 - **main** = one deployable system or coherent domain with its own architectural
   identity. Survives deleting every feature currently planned for it.

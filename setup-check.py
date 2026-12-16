@@ -131,9 +131,9 @@ def make_fixture(root, source, env):
     notes = root / 'notes'
     sub = notes / '02-projects/example/subprojects/example-version-flag'
     shutil.copytree(source / '.seed/02-projects/example', notes / '02-projects/example')
-    defaults = notes / '02-projects/_templates'
+    defaults = notes / '_templates'
     defaults.mkdir()
-    shutil.copyfile(source / '.seed/02-projects/_templates/handoff-defaults.yml', defaults / 'handoff-defaults.yml')
+    shutil.copyfile(source / '.seed/_templates/handoff-defaults.yml', defaults / 'handoff-defaults.yml')
     # These are template files, not private notes or the operator's local rules.
     shutil.copyfile(source / 'AGENTS.md', notes / 'AGENTS.md')
     shutil.copytree(source / '.agents', notes / '.agents')
@@ -245,7 +245,7 @@ def launch_live(f, launcher, backend, model, timeout, env):
     cmd = [launcher, 'loop', str(f['brief']), '--gate', 'auto', '--backend', backend]
     if model:
         cmd += ['--model', model]
-    env = dict(env, VAULT=str(f['notes']), HANDOFF_DEFAULTS='02-projects/_templates/handoff-defaults.yml', HANDOFF_PROJECTS='02-projects')
+    env = dict(env, VAULT=str(f['notes']), HANDOFF_DEFAULTS='_templates/handoff-defaults.yml', HANDOFF_PROJECTS='02-projects')
     run(cmd, f['notes'], env, timeout, log=f['root'] / 'launcher.log')
     return verify_live(f, env)
 
@@ -467,12 +467,12 @@ def main(argv=None):
         config = read_env(brain / 'brain.env')
         require(config.get('DEFAULT_BACKEND') in ['claude', 'hermes', 'devin'], 'missing backend')
         require((brain / 'AGENTS.local.md').is_file(), 'missing local constitution')
-        require((brain / '02-projects/_templates/handoff-defaults.yml').is_file(), 'missing handoff defaults')
+        require((brain / '_templates/handoff-defaults.yml').is_file(), 'missing handoff defaults')
         installed = read_env(Path.home() / '.config/handoff/config.env', last=True)
         roots = {key: os.environ.get(key) or installed.get(key, '').strip('\"\'')
                  for key in ['VAULT', 'HANDOFF_DEFAULTS', 'HANDOFF_PROJECTS']}
         require(roots['VAULT'] and Path(roots['VAULT']).resolve() == brain.resolve(), 'installed launcher targets another brain')
-        require(roots['HANDOFF_DEFAULTS'] == '02-projects/_templates/handoff-defaults.yml' and roots['HANDOFF_PROJECTS'] == '02-projects', 'unexpected launcher roots')
+        require(roots['HANDOFF_DEFAULTS'] == '_templates/handoff-defaults.yml' and roots['HANDOFF_PROJECTS'] == '02-projects', 'unexpected launcher roots')
         return 'brain and installed launcher roots agree; no login/model request made'
 
     check('configuration', configuration)
@@ -502,7 +502,7 @@ def main(argv=None):
             require(fixture is not None, 'no baseline fixture')
             require(backend in ['claude', 'hermes', 'devin'], 'unsupported configured backend')
             launcher_env = isolate_launcher_home(fixture, backend, env)
-            launcher_env.update(VAULT=str(fixture['notes']), HANDOFF_DEFAULTS='02-projects/_templates/handoff-defaults.yml', HANDOFF_PROJECTS='02-projects')
+            launcher_env.update(VAULT=str(fixture['notes']), HANDOFF_DEFAULTS='_templates/handoff-defaults.yml', HANDOFF_PROJECTS='02-projects')
             output = run(['brief-check', str(fixture['brief'])], fixture['notes'], launcher_env)
             require(re.search(r'^RESULT 0 FAIL\b', output, re.M), 'brief-check did not report zero failures')
             output = run(['handoff-launch', 'loop', str(fixture['brief']), '--gate', 'auto', '--backend', backend, '--dry-run'], fixture['notes'], launcher_env)

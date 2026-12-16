@@ -62,10 +62,10 @@ if [ -z "$BIN" ]; then log "backend $BACKEND not found on PATH or in ~/.local/bi
 # The vault block of the defaults file, parsed by indentation as the kit does: the file has
 # review:, run:, vault: and close: blocks, each with its own model:.
 CFG_MODEL="" CFG_EFFORT="" CFG_PERM=""
-if [ "$BACKEND" = claude ] && [ -f "$BRAIN/02-projects/_templates/handoff-defaults.yml" ]; then
+if [ "$BACKEND" = claude ] && [ -f "$BRAIN/_templates/handoff-defaults.yml" ]; then
   {
     IFS= read -r CFG_MODEL; IFS= read -r CFG_EFFORT; IFS= read -r CFG_PERM
-  } < <(python3 -I - "$BRAIN/02-projects/_templates/handoff-defaults.yml" <<'PY'
+  } < <(python3 -I - "$BRAIN/_templates/handoff-defaults.yml" <<'PY'
 import sys
 root = {}
 stack = [(-1, root)]

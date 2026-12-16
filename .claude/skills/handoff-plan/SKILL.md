@@ -121,7 +121,7 @@ for a human merge; if the tool is missing, also say to update the kit with
 ## 4. Write the plan file
 
 Path: `02-projects/<main>/subprojects/<sub>/specs/YYYY-MM-DD-plan-<slug>.md`, from
-`02-projects/_templates/plan.md`. Fill every field; stamp resolved values, never a
+`_templates/plan.md`. Fill every field; stamp resolved values, never a
 reference to the defaults file:
 
 - `revision:` for a new plan, stamp `YYYY-MM-DD-r1` using today's date. When rewriting
@@ -136,7 +136,7 @@ reference to the defaults file:
   both after each brief.
 - `setup:` `''` unless the repo needs an install in a fresh checkout: one command, e.g.
   `(cd frontend && npm ci)`. §4b runs it, once, only when it makes a worktree.
-- `budgets:` from `02-projects/_templates/handoff-defaults.yml` `orchestration.budgets`,
+- `budgets:` from `_templates/handoff-defaults.yml` `orchestration.budgets`,
   one small read. Raise `run:` only when a brief's §7 is honestly long; say so in the log.
 - `notify:` `brain.env`'s `NOTIFY` (one key, never sourced) if `~/.config/handoff/notify.env`
   exists and the key is set, else `''` and

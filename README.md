@@ -15,7 +15,7 @@ first, any tool that reads `AGENTS.md` in principle).
   after `AGENTS.md` and wins on a conflict.
 - [SKILLS.md](SKILLS.md) — what each of the 18 template skills does and when it runs; a brain
   may add its own.
-- [CONVENTION.md](02-projects/_templates/CONVENTION.md) — mains and subs, the frontmatter
+- [CONVENTION.md](_templates/CONVENTION.md) — mains and subs, the frontmatter
   schema, the status vocabulary.
 
 ## Layout
@@ -24,7 +24,8 @@ first, any tool that reads `AGENTS.md` in principle).
 |---|---|
 | `00-inbox/` | Raw captures, filed by hand |
 | `01-daily/` | Daily notes, `YYYY-MM-DD.md`, written by `/day-log` |
-| `02-projects/` | Mains and their subs; `_templates/` holds the templates and `handoff-defaults.yml` |
+| `02-projects/` | Mains and their subs |
+| `_templates/` | The project templates, and `handoff-defaults.yml`, your settings |
 | `03-knowledge/` | Permanent reference notes |
 | `05-weekly/` | Weekly recaps, `YYYY-WNN.md`, written by `/week-recap` |
 | `.agents/skills/` | The canonical skills — edit here |
@@ -42,7 +43,8 @@ first, any tool that reads `AGENTS.md` in principle).
 
 A **main** is one system (an app, a database, a domain); a **sub** is one feature,
 incident or investigation inside it, at `02-projects/<main>/subprojects/<sub>/`. Each
-main's `_index.md` is generated from its subs' frontmatter by `/rollup`.
+main's `_index.md` is generated from its subs' frontmatter by `/rollup`, which runs
+`python3 rollup.py` (also usable by hand or from a hook; `--check` lists what would change).
 
 ## How it runs
 
@@ -122,6 +124,14 @@ and re-runs the idempotent steps. Only a recognized upstream template `origin` b
 This is a template fetch/merge operation, not a Telegram-only shortcut. Commit your changes first. It lists the
 template-owned files you changed locally, since those may conflict; a conflict stops with
 `git merge --abort` as the way back.
+
+The first update of a brain made before the templates moved to `_templates/` at the brain
+root stops once, on a `file location` conflict about `02-projects/_templates/handoff-defaults.yml`.
+Finish it with `git add _templates`, then `git commit --no-edit`, then `./setup.sh --update`
+again; your settings file is then `_templates/handoff-defaults.yml`. `git merge --abort` goes
+back. Finish or abort the merge before opening an agent session in the brain: the session-end
+hook commits with `git add -A`. `setup.sh` refuses to go on while a file is left in
+`02-projects/_templates/`.
 
 **Setup acceptance.** The first command is now `./setup-check.sh`, not a coding exercise.
 The old `02-projects/example/` and `agent-brain-demo` seeds remain for compatibility;

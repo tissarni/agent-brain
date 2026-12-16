@@ -21,11 +21,11 @@ has() { /usr/bin/grep -q -F -e "$2" "$1"; }
 # new_case <name> [backend]: builds $TMP/<name>/{brain,home,fakes,log}; prints the case dir.
 new_case() {
   local c="$TMP/$1" b="${2:-claude}" n
-  mkdir -p "$c/brain/journal" "$c/brain/02-projects/_templates" "$c/home" "$c/fakes" "$c/log" "$c/state"
+  mkdir -p "$c/brain/journal" "$c/brain/_templates" "$c/home" "$c/fakes" "$c/log" "$c/state"
   cp "$ROOT"/journal/run.sh "$c/brain/journal/"
   cp "$ROOT"/journal/install.sh "$c/brain/journal/" 2>/dev/null
   cp -r "$ROOT/journal/systemd" "$ROOT/journal/launchd" "$c/brain/journal/" 2>/dev/null
-  cp "$ROOT/.seed/02-projects/_templates/handoff-defaults.yml" "$c/brain/02-projects/_templates/"
+  cp "$ROOT/.seed/_templates/handoff-defaults.yml" "$c/brain/_templates/"
   printf 'DEFAULT_BACKEND=%s\n' "$b" >"$c/brain/brain.env"
   printf '#!/bin/sh\necho "stub $*" >>"%s/log/stub.log"\n' "$c" >"$c/brain/auto-commit.sh"
   git -C "$c/brain" init -q
