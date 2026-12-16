@@ -6,7 +6,8 @@
 
 CASES=(extract-copies extract-refuses update-merges update-lists-local update-conflict
   update-refuses-dirty update-fills-example-seed remove-example remove-example-again update-after-remove
-  update-after-hand-delete update-hermes-hooks)
+  update-after-hand-delete update-hermes-hooks guard-stops guard-passes-empty
+  stopped-update-recipe)
 
 . "$(dirname "$0")/sandbox.sh"
 
@@ -191,6 +192,64 @@ EOF
 
 case_extract_copies
 case_extract_refuses
+case_guard_stops() {
+  local rc
+  mkdir -p "$BRAIN/02-projects/_templates"
+  echo "old: mine" >"$BRAIN/02-projects/_templates/handoff-defaults.yml"
+  cp "$BRAIN/_templates/handoff-defaults.yml" "$TMP/new-defaults.before"
+  brain_commit "brain: file at the old path" || { fail guard-stops "cannot commit"; return; }
+  update; rc=$?
+  [ "$rc" -ne 0 ] || { fail guard-stops "update exited 0"; return; }
+  grep -q "02-projects/_templates/handoff-defaults.yml" "$TMP/update.log" || { fail guard-stops "log does not name the path"; return; }
+  [ "$(cat "$BRAIN/02-projects/_templates/handoff-defaults.yml")" = "old: mine" ] || { fail guard-stops "old file changed"; return; }
+  cmp -s "$TMP/new-defaults.before" "$BRAIN/_templates/handoff-defaults.yml" || { fail guard-stops "new file changed"; return; }
+  pass guard-stops
+}
+
+case_guard_passes_empty() {
+  local rc
+  "${BR[@]}" rm -q -f 02-projects/_templates/handoff-defaults.yml || { fail guard-passes-empty "git rm failed"; return; }
+  brain_commit "brain: drop the old settings file" || { fail guard-passes-empty "cannot commit"; return; }
+  mkdir -p "$BRAIN/02-projects/_templates"
+  update; rc=$?
+  [ "$rc" -eq 0 ] || { fail guard-passes-empty "exit $rc: $(tail_log "$TMP/update.log")"; return; }
+  [ -d "$BRAIN/02-projects/_templates" ] || { fail guard-passes-empty "empty folder was deleted"; return; }
+  pass guard-passes-empty
+}
+
+case_stopped_update_recipe() {
+  local d="$TMP/recipe" f rc n
+  local S=(git -C "$d/src") B=(git -C "$d/brain")
+  mkdir -p "$d/src" "$d/bare" || return
+  "${SRC[@]}" ls-files -z | (cd "$TMP/src" && xargs -0 -I{} cp --parents {} "$d/src") || { fail stopped-update-recipe "cannot copy the tree"; return; }
+  git init -q -b main "$d/src" && git init -q --bare -b main "$d/bare" || { fail stopped-update-recipe "git init failed"; return; }
+  mkdir -p "$d/src/02-projects/example"
+  echo "a project note" >"$d/src/02-projects/example/a.md"
+  mkdir -p "$d/src/02-projects/_templates"
+  for f in $(cd "$d/src/_templates" && ls); do mv "$d/src/_templates/$f" "$d/src/02-projects/_templates/$f"; done
+  rmdir "$d/src/_templates"
+  "${S[@]}" add -A && "${S[@]}" "${GIT_ID[@]}" commit -q -m old-release && "${S[@]}" push -q "$d/bare" main \
+    || { fail stopped-update-recipe "cannot build the old release"; return; }
+  git clone -q "$d/bare" "$d/brain" || { fail stopped-update-recipe "clone failed"; return; }
+  echo "edited: mine" >"$d/brain/02-projects/_templates/handoff-defaults.yml"
+  "${B[@]}" add -A && "${B[@]}" "${GIT_ID[@]}" commit -q -m "brain: settings" || { fail stopped-update-recipe "cannot commit settings"; return; }
+  mkdir -p "$d/src/_templates"
+  for f in $(cd "$d/src/02-projects/_templates" && git ls-files . | grep -v handoff-defaults); do "${S[@]}" mv "02-projects/_templates/$f" "_templates/$f"; done
+  "${S[@]}" "${GIT_ID[@]}" commit -q -m "move templates" && "${S[@]}" push -q "$d/bare" main || { fail stopped-update-recipe "cannot publish the move"; return; }
+  "${B[@]}" fetch -q origin || { fail stopped-update-recipe "fetch failed"; return; }
+  "${B[@]}" "${GIT_ID[@]}" merge --no-edit origin/main >/dev/null 2>&1; rc=$?
+  [ "$rc" -ne 0 ] || { fail stopped-update-recipe "merge did not stop"; return; }
+  "${B[@]}" status --porcelain | grep -q "^AU _templates/handoff-defaults.yml" || { fail stopped-update-recipe "no AU status: $("${B[@]}" status --porcelain | paste -s -d'|')"; return; }
+  "${B[@]}" add _templates && "${B[@]}" "${GIT_ID[@]}" commit -q --no-edit || { fail stopped-update-recipe "the recipe commands failed"; return; }
+  [ -z "$("${B[@]}" status --porcelain)" ] || { fail stopped-update-recipe "tree not clean"; return; }
+  [ "$(cat "$d/brain/_templates/handoff-defaults.yml")" = "edited: mine" ] || { fail stopped-update-recipe "settings lost"; return; }
+  n=$(ls "$d/brain/_templates" | grep -vc handoff-defaults)
+  [ "$n" -eq 6 ] || { fail stopped-update-recipe "$n template files, not 6"; return; }
+  [ ! -e "$d/brain/02-projects/_templates" ] || { fail stopped-update-recipe "old folder remains"; return; }
+  [ -f "$d/brain/02-projects/example/a.md" ] || { fail stopped-update-recipe "project file lost"; return; }
+  pass stopped-update-recipe
+}
+
 case_update_merges
 case_update_lists_local
 case_update_conflict
@@ -201,6 +260,9 @@ case_remove_example_again
 case_update_after_remove
 case_update_after_hand_delete
 case_update_hermes_hooks
+case_guard_stops
+case_guard_passes_empty
+case_stopped_update_recipe
 
 echo "$passed passed, $failed failed"
 [ "$failed" -eq 0 ]

@@ -124,6 +124,14 @@ This is a template fetch/merge operation, not a Telegram-only shortcut. Commit y
 template-owned files you changed locally, since those may conflict; a conflict stops with
 `git merge --abort` as the way back.
 
+The first update of a brain made before the templates moved to `_templates/` at the brain
+root stops once, on a `file location` conflict about `02-projects/_templates/handoff-defaults.yml`.
+Finish it with `git add _templates`, then `git commit --no-edit`, then `./setup.sh --update`
+again; your settings file is then `_templates/handoff-defaults.yml`. `git merge --abort` goes
+back. Finish or abort the merge before opening an agent session in the brain: the session-end
+hook commits with `git add -A`. `setup.sh` refuses to go on while a file is left in
+`02-projects/_templates/`.
+
 **Setup acceptance.** The first command is now `./setup-check.sh`, not a coding exercise.
 The old `02-projects/example/` and `agent-brain-demo` seeds remain for compatibility;
 the checker never reads, resets or deletes an existing demo or project. Updates do not
