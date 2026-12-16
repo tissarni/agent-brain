@@ -43,7 +43,8 @@ first, any tool that reads `AGENTS.md` in principle).
 
 A **main** is one system (an app, a database, a domain); a **sub** is one feature,
 incident or investigation inside it, at `02-projects/<main>/subprojects/<sub>/`. Each
-main's `_index.md` is generated from its subs' frontmatter by `/rollup`.
+main's `_index.md` is generated from its subs' frontmatter by `/rollup`, which runs
+`python3 rollup.py` (also usable by hand or from a hook; `--check` lists what would change).
 
 ## How it runs
 

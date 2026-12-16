@@ -169,7 +169,12 @@ If `_index.md` contradicts a sub's `current.md`, it says so and offers `/rollup`
 "refresh index".
 **Argument:** a main's folder name. No argument → every main.
 
-Regenerates `02-projects/<main>/_index.md` from its sub-projects' frontmatter.
+Regenerates `02-projects/<main>/_index.md` from its sub-projects' frontmatter. The format
+lives in `rollup.py` at the brain root; the skill runs it and relays its report. Run it
+yourself with `python3 rollup.py [--check] [<main>]`: `--check` writes nothing, lists what
+would change and exits 1 when something would, so a hook or a person can use it too. A run
+that would change only the header date writes nothing. After a git conflict on an
+`_index.md`, run the script instead of merging by hand.
 
 Reads **frontmatter only** of each `subprojects/*/context.md`, stopping at the closing
 `---`. A main with 13 subs costs about 13 × 15 lines instead of 13 × 400. That is the

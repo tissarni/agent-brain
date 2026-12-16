@@ -5,39 +5,56 @@ description: Regenerate a main project's _index.md from its sub-projects' frontm
 
 Arguments: main project folder name (e.g. `web-app`). No argument → regenerate all mains.
 
-## Token budget — this is the whole point of the skill
-Reads: **frontmatter only** of each `subprojects/*/context.md`, plus the main's own
-`context.md` frontmatter and `AGENTS.local.md`'s `## Active projects` section, one read each.
-Stop reading each file at the closing `---`. Never read a body. Never open
-`current.md`, `decisions/`, `specs/` or `_archive/`.
-A main with 13 subs costs ~13 × 15 lines, not 13 × 400.
+## What this skill does
+`rollup.py` at the brain root implements everything below: it reads only frontmatter (the
+main's own and each `subprojects/*/context.md`, stopping at the closing `---`), writes
+`02-projects/<main>/_index.md`, and rewrites the main's line in `AGENTS.local.md`
+§ Active projects. The skill calls it; it does not format anything itself. A change of
+format is a change to `rollup.py` and to this reference, together.
 
 ## Steps
 
-1. Resolve `02-projects/<main>/`. Confirm its `context.md` has `kind: main`.
-2. List `02-projects/<main>/subprojects/*/`.
-3. For each, read frontmatter only. Collect: `project`, `status`, `summary`,
-   `blocker`, `related`.
-   Parsing trap: `>-` after a key means "value continues, indented, on the following
-   lines". Match it as a **whole token**, never by stripping `>`/`-`/`|` characters —
-   `repo: -` is a legitimate value meaning "no repo", and character-stripping silently
-   turns it into an empty string.
-4. Validate before writing — report, do not silently fix:
-   - `parent:` disagrees with the folder it sits in, is missing, or `kind:` is not `sub`
-     — all three mean a folder was moved by hand. A hand move leaves six things wrong:
-     `kind:`, `parent:`, `tags:`, `related:`, a stale `_index.md` in the folder, and its
-     `AGENTS.local.md` tree line; fixing only the one you noticed leaves the other five wrong.
-   - `status: blocked` with no `blocker:`
-   - `status: done` with no `summary.md` in the folder
-   - `summary` over 160 chars, `blocker` over 120
-   - `related:` naming a project that does not exist
-5. Overwrite `02-projects/<main>/_index.md` with the template below.
-6. Rewrite the main's line in `AGENTS.local.md` § Active projects (rules below).
-7. Report: subs indexed, counts per status, validation warnings, and the tree line's
-   outcome: changed, unchanged, appended, or skipped, and why.
-8. Last, apply the rules filed under `### /rollup` in `AGENTS.local.md` § Local rules, if there are any.
+1. Run, from the brain root (one main, or none for every main):
+   `python3 rollup.py <main>` — or `python3 rollup.py` with no argument.
+   Exit 2 means the main does not exist or is not `kind: main`: say so and stop.
+2. Relay the report: per main, sub-projects indexed, counts per status, whether the index
+   changed, and the tree line's outcome (`changed`, `unchanged`, `appended` or
+   `skipped (<reason>)`). Relay every `WARN` line as printed. Report validation problems;
+   never fix them yourself: a wrong `parent:` or a missing `summary.md` means a folder was
+   moved by hand, and a silent fix hides that. A hand move leaves six things wrong: `kind:`,
+   `parent:`, `tags:`, `related:`, a stale `_index.md` in the folder, and its tree line.
+3. Last, apply the rules filed under `### /rollup` in `AGENTS.local.md` § Local rules, if
+   there are any.
 
-## Output template — exact
+`python3 rollup.py --check` writes nothing, prints `would change <path>` per file that would
+change, and exits 1 when there is one. After a git conflict on an `_index.md` or on a tree
+line, resolve it by running the script, never by hand.
+
+Choices the script makes where the rules below were silent: the header Repo field is the
+main's `repo:` value verbatim, `-` when empty or missing; a run that would change only the
+header's date keeps the old date and writes nothing; summaries and blockers have `|` escaped
+as `\|` and whitespace collapsed to single spaces; rows sort by status in the legend's order,
+then by name (code-point order); an empty summary renders `—`; a sub whose status is outside
+the five is left out of the index and the counts, with a `WARN`; `related:` entries are bare
+folder names, rendered as `[[02-projects/<name>\|<name>]]` for a main, `` `<name>` `` for a
+sub, and a `WARN` for anything else; `ROLLUP_TODAY=YYYY-MM-DD` overrides today's date.
+
+## Reference — implemented by `rollup.py`
+What follows is the specification the script reproduces. `tests/rollup.sh` compares the
+template block below with the script's output, so edit both together.
+
+### Validations (each a `WARN`, none is fixed)
+- `parent:` disagrees with the folder it sits in, is missing, or `kind:` is not `sub`.
+- `status: blocked` with no `blocker:`.
+- `status: done` with no `summary.md` in the folder.
+- `summary` over 160 chars, `blocker` over 120.
+- `related:` naming a project that does not exist.
+
+Parsing trap: `>-` after a key means "value continues, indented, on the following lines".
+It is matched as a **whole token**, never by stripping `>`/`-`/`|` characters: `repo: -`
+is a legitimate value meaning "no repo".
+
+### Output template — exact
 ```markdown
 # <main> — sub-project index
 
@@ -69,13 +86,14 @@ Read order: this file → parent `context.md` → the one sub's `current.md`. Ne
 
 Section membership: Active = `active` + `blocked` + `impl-done`. Paused = `paused`. Done = `done`.
 Within a section sort by status then name. Done rows link to `summary`, all others to `context`.
-Omit empty sections. Omit **Cross-project links** when no sub has `related:`.
+Omit empty sections. Omit **Cross-project links** when no sub has `related:`. A main with no subs renders the
+header, the Parent line and the footer only.
 
-## The tree line — step 6
+### The tree line
 Status → emoji, and the legend's order, which the counts and sub lines follow:
 🟢 active · 🔴 blocked · 🟡 impl-done · ⚪ done · ⏸ paused.
 
-Write, never ask: this skill runs unattended, so it writes the line and reports. Touch
+Written, never asked: this skill runs unattended, so the script writes the line and reports. Touch
 only the main's own line and the sub lines right below it; every other byte of
 `AGENTS.local.md` stays.
 
