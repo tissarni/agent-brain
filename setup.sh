@@ -432,6 +432,156 @@ guard_old_templates() {
 }
 guard_old_templates
 
+# ---- Shared projects: 02-projects as a clone of a shared repository ----------------------
+# Shared mode: PROJECTS_REMOTE in brain.env is non-empty, read raw (no ~ expansion).
+SHARED_REMOTE=""
+if [ -f "$ENV_FILE" ]; then
+  SHARED_REMOTE=$({ sed -n 's/^PROJECTS_REMOTE=//p' "$ENV_FILE" || true; } | head -n 1 | tr -d '\r')
+fi
+SHARED_MSG="stop tracking the projects folder: it is now a shared clone"
+# The run-time patterns of the template's .gitignore, relative to the clone's root.
+SHARED_CLONE_PATTERNS=('**/*.tick' '**/*.lock' '**/*.lock.tick' '**/*.stage' '**/*.driver.log'
+  '**/*.baseline' '**/*.killed-*.log' '**/*.failed-*.log' '**/*.driver/' '**/*.tmp' '**/*.tmp.*'
+  '**/doc.html' '**/*.comments.md' '**/*.overrides.json' '**/*.done' '.DS_Store' 'Thumbs.db')
+
+exclude_path() { # exclude_path <repo>: that clone's info/exclude, worktree-safe
+  local p
+  p=$(git -C "$1" rev-parse --git-path info/exclude)
+  case $p in /*) ;; *) p="$1/$p" ;; esac
+  printf '%s\n' "$p"
+}
+add_exclude() { # add_exclude <file> <line>: append the line once, keep the rest
+  mkdir -p "$(dirname "$1")"
+  [ -e "$1" ] || : >"$1"
+  grep -qx -F -- "$2" "$1" && return 0
+  if [ -s "$1" ] && [ -n "$(tail -c 1 "$1")" ]; then printf '\n' >>"$1"; fi
+  printf '%s\n' "$2" >>"$1"
+}
+shared_excludes() { # both exclude files, each line once
+  local P="$BRAIN/02-projects" pat
+  add_exclude "$(exclude_path "$BRAIN")" "/02-projects/"
+  for pat in "${SHARED_CLONE_PATTERNS[@]}"; do add_exclude "$(exclude_path "$P")" "$pat"; done
+}
+shared_commit() { # stop tracking the folder in the brain, one commit
+  local P=02-projects
+  git -C "$BRAIN" rm -r -q --cached -- "$P"
+  shared_excludes
+  if ! "${G[@]}" ${ID_ARGS[@]+"${ID_ARGS[@]}"} commit -q -m "$SHARED_MSG"; then
+    git -C "$BRAIN" reset -q -- "$P" || true
+    echo "setup.sh: the commit that stops tracking $P failed; the index was restored" >&2
+    exit 1
+  fi
+  say "stopped tracking 02-projects in the brain (commit: $SHARED_MSG)"
+}
+shared_clone() { # shared_clone <dest>: bounded like auto-commit.sh's remote calls
+  local ssh=(env)
+  if [ -z "${GIT_SSH_COMMAND-}" ] && [ -z "${GIT_SSH-}" ]; then
+    ssh+=(GIT_SSH_COMMAND='ssh -o BatchMode=yes -o ConnectTimeout=5')
+  fi
+  "${ssh[@]}" GIT_TERMINAL_PROMPT=0 git clone -q -- "$SHARED_REMOTE" "$1"
+}
+shared_refuse_list() { # shared_refuse_list <heading> <lines...>: at most 20, then a count
+  local head=$1 n=0 total=$(($# - 1)) l
+  shift
+  { echo "setup.sh: $head"
+    for l in "$@"; do
+      n=$((n + 1)); [ "$n" -le 20 ] || break
+      echo "  $l"
+    done
+    [ "$total" -le 20 ] || echo "  ... $total in all"
+  } >&2
+}
+shared_projects() {
+  local P="$BRAIN/02-projects" tmp="$BRAIN/02-projects.tmp.$$" cur rel
+  local -a tracked=() untracked=() ctracked=() diffs=()
+  [ -n "$SHARED_REMOTE" ] || return 0
+  step "Shared projects"
+  if [ -e "$P/.git" ]; then
+    cur=$(git -C "$P" remote get-url origin 2>/dev/null || true)
+    if [ "$cur" != "$SHARED_REMOTE" ]; then
+      { echo "setup.sh: 02-projects is a clone of another repository, nothing changed:"
+        echo "  its origin:       ${cur:-(none)}"
+        echo "  PROJECTS_REMOTE:  $SHARED_REMOTE"; } >&2
+      exit 1
+    fi
+    if [ -n "$(git -C "$BRAIN" ls-files -- 02-projects | head -n 1)" ]; then
+      shared_commit
+    else
+      shared_excludes
+      say "kept 02-projects (clone of the shared repository)"
+    fi
+    return 0
+  fi
+  if [ ! -d "$P" ] || [ -z "$(find "$P" -mindepth 1 -print -quit)" ]; then
+    shared_clone "$P" || { echo "setup.sh: cannot clone $SHARED_REMOTE; nothing changed" >&2; exit 1; }
+    shared_excludes
+    say "cloned $SHARED_REMOTE into 02-projects"
+    return 0
+  fi
+  while IFS= read -r rel; do [ -z "$rel" ] || untracked+=("${rel#\?\? }"); done \
+    < <(git -C "$BRAIN" -c core.quotePath=false status --porcelain --untracked-files=all -- 02-projects | grep '^?? ' || true)
+  if [ "${#untracked[@]}" -gt 0 ]; then
+    shared_refuse_list "02-projects holds files git does not track; the next session end would publish them. Commit them or move them away, nothing changed:" "${untracked[@]}"
+    exit 1
+  fi
+  SP_TMP=$tmp
+  trap 'rm -rf "$SP_TMP"' EXIT
+  shared_clone "$tmp" || { echo "setup.sh: cannot clone $SHARED_REMOTE; nothing changed" >&2; exit 1; }
+  while IFS= read -r rel; do [ -z "$rel" ] || tracked+=("${rel#02-projects/}"); done \
+    < <(git -C "$BRAIN" -c core.quotePath=false ls-files -- 02-projects)
+  while IFS= read -r rel; do [ -z "$rel" ] || ctracked+=("$rel"); done \
+    < <(git -C "$tmp" -c core.quotePath=false ls-files)
+  if [ "${#tracked[@]}" -gt 0 ]; then
+    # A root .gitignore of the clone is not tracked by the brain: not a difference.
+    local has_gi=0 c t
+    for t in "${tracked[@]}"; do [ "$t" != .gitignore ] || has_gi=1; done
+    for c in ${ctracked[@]+"${ctracked[@]}"}; do
+      [ "$c" = .gitignore ] && [ "$has_gi" = 0 ] && continue
+      if [ ! -f "$P/$c" ] || ! cmp -s "$P/$c" "$tmp/$c"; then diffs+=("$c"); fi
+    done
+    for t in "${tracked[@]}"; do
+      local found=0
+      for c in ${ctracked[@]+"${ctracked[@]}"}; do [ "$c" = "$t" ] && { found=1; break; }; done
+      [ "$found" = 1 ] || diffs+=("$t")
+    done
+    if [ "${#diffs[@]}" -gt 0 ]; then
+      shared_refuse_list "02-projects differs from the shared repository; switching would drop notes. Nothing changed. Differing paths:" "${diffs[@]}"
+      if [ -n "$(git -C "$BRAIN" ls-files -- 02-projects/example | head -n 1)" ]; then
+        echo "The seeded example is tracked: run ./setup.sh --remove-example, commit, set PROJECTS_REMOTE, commit, then run --update again." >&2
+      else
+        echo "Make the shared repository hold exactly these tracked notes, then run --update again." >&2
+      fi
+      exit 1
+    fi
+  else
+    # Nothing tracked here: the clone's files must not land on a file that is already there.
+    for c in ${ctracked[@]+"${ctracked[@]}"}; do
+      [ ! -e "$P/$c" ] || diffs+=("$c")
+    done
+    if [ "${#diffs[@]}" -gt 0 ]; then
+      shared_refuse_list "files of the shared repository would overwrite files in 02-projects, nothing changed:" "${diffs[@]}"
+      exit 1
+    fi
+  fi
+  # Safe: bring in what is missing (a clone-only root .gitignore, or everything when nothing is
+  # tracked), then the clone's .git. Existing files are never rewritten.
+  for c in ${ctracked[@]+"${ctracked[@]}"}; do
+    [ ! -e "$P/$c" ] || continue
+    mkdir -p "$(dirname "$P/$c")"
+    mv "$tmp/$c" "$P/$c"
+  done
+  mv "$tmp/.git" "$P/.git"
+  rm -rf "$tmp"
+  trap - EXIT
+  if [ "${#tracked[@]}" -gt 0 ]; then
+    shared_commit
+  else
+    shared_excludes
+  fi
+  say "02-projects is now a clone of $SHARED_REMOTE"
+}
+if [ "$MODE" = update ]; then shared_projects; fi
+
 # ---- Step 4: seeds ----------------------------------------------------------------
 step "4. Seeds"
 fill_placeholders() { # literal replacement, no regex
@@ -462,7 +612,7 @@ PY
 COPIED=""
 EXAMPLE_REMOVED=0
 [ "$(env_get EXAMPLE "")" = removed ] && EXAMPLE_REMOVED=1
-if [ "$MODE" = update ] && [ "$EXAMPLE_REMOVED" = 0 ] && [ ! -e "$BRAIN/02-projects/example" ]; then
+if [ "$MODE" = update ] && [ "$EXAMPLE_REMOVED" = 0 ] && [ -z "$SHARED_REMOTE" ] && [ ! -e "$BRAIN/02-projects/example" ]; then
   # Deleted by hand: re-seeding it would leave @DEMO_REPO@ unfilled and fail the final check.
   [ -f "$ENV_FILE" ] || : >"$ENV_FILE"
   env_set EXAMPLE removed
@@ -471,6 +621,7 @@ if [ "$MODE" = update ] && [ "$EXAMPLE_REMOVED" = 0 ] && [ ! -e "$BRAIN/02-proje
 fi
 SEED_SKIP=(! -path './demo-repo/*')
 [ "$EXAMPLE_REMOVED" = 0 ] || SEED_SKIP+=(! -path './02-projects/example/*')
+[ -z "$SHARED_REMOTE" ] || SEED_SKIP+=(! -path './02-projects/*')
 SEEDS=$(cd "$BRAIN/.seed" && find . -type f "${SEED_SKIP[@]}" | sed 's|^\./||' | sort)
 while IFS= read -r rel; do
   [ -n "$rel" ] || continue
@@ -510,6 +661,8 @@ done
 
 if [ "$EXAMPLE_REMOVED" = 1 ]; then
   say "example removed: no demo repository"
+elif [ -n "$SHARED_REMOTE" ]; then
+  say "shared projects: no example, no demo repository"
 elif [ -e "$DEMO" ]; then
   say "kept demo repository $DEMO"
 else

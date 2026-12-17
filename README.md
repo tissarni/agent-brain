@@ -64,6 +64,45 @@ main's `_index.md` is generated from its subs' frontmatter by `/rollup`, which r
   `/handoff-review` and `/handoff-close`, and the watchdog timer. It runs the loop: review,
   revise, run, close, debrief, each a fresh session.
 
+## Sharing projects with a team
+
+A team shares its project notes by making each brain's projects folder (`02-projects`) a clone of
+one shared repository. The setting is `PROJECTS_REMOTE` in `brain.env`: the URL, or the absolute
+path, of that repository (for example `git@example.invalid:team/projects.git`). Never `~`: it is
+read as written. Empty or missing, the folder stays part of the brain, as before.
+
+To switch:
+
+1. Set `PROJECTS_REMOTE=<url>` in `brain.env`.
+2. Commit it (`--update` refuses uncommitted tracked changes).
+3. Run `./setup.sh --update`.
+
+The `Shared projects` step runs after the template merge. It clones the repository into the
+folder, stops tracking the folder in the brain (one commit, `stop tracking the projects folder:
+it is now a shared clone`) and writes `/02-projects/` in the brain's own `.git/info/exclude`
+(not in `.gitignore`, which the template owns). Run-time files (`*.lock`, `*.tick`, `doc.html`,
+and the other patterns of the template's `.gitignore`) go in the clone's own `info/exclude`, so
+the team needs no ignore file. Setup never overwrites or deletes a note: it switches a folder that
+already holds notes only when its tracked files are identical to the shared repository's, byte
+for byte. Run-time files that are ignored stay in place. It stops, changing nothing and exiting 1,
+when:
+
+- the folder is a clone of another repository (both URLs are named);
+- the folder holds files git does not track (they are listed: the next session end would publish them);
+- the tracked files differ from the shared repository's (up to 20 paths are listed);
+- the clone fails (bad URL, no access).
+
+So an existing brain must first make the shared repository hold exactly its tracked notes. A new
+member whose brain still holds the seeded example runs `./setup.sh --remove-example`, commits,
+sets the key, commits, then `./setup.sh --update`. With the key set, setup seeds no example.
+A second machine: clone the brain, `git remote add template <public template url>`,
+`git remote set-url --push template DISABLED`, then `./setup.sh --update`.
+
+At each session end the hook commits the shared clone, pulls by merge and pushes it. A merge
+conflict is aborted and reported; resolve it by hand for now, inside `02-projects`: `git status`,
+edit the conflicted files, `git add`, `git commit`; the next session end pushes. A `/sync-resolve`
+skill is planned, not shipped. Switching back to a tracked folder is manual.
+
 ## Prerequisites
 
 `setup.sh` checks for these and stops with a fix when one is missing: git, bash 4 or newer,
@@ -134,6 +173,12 @@ again; your settings file is then `_templates/handoff-defaults.yml`. `git merge 
 back. Finish or abort the merge before opening an agent session in the brain: the session-end
 hook commits with `git add -A`. `setup.sh` refuses to go on while a file is left in
 `02-projects/_templates/`.
+
+**Second machine, shared projects.** A clone of an existing brain has no `template` remote
+(only a clone of the public template gets one). Add it, then update:
+`git remote add template <public template url>`, `git remote set-url --push template DISABLED`,
+`./setup.sh --update`. With `PROJECTS_REMOTE` set, that clones the projects folder; see
+[Sharing projects with a team](#sharing-projects-with-a-team).
 
 **Setup acceptance.** The first command is now `./setup-check.sh`, not a coding exercise.
 The old `02-projects/example/` and `agent-brain-demo` seeds remain for compatibility;

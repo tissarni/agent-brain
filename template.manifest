@@ -12,6 +12,7 @@ template.manifest
 template-files.sh
 tests/template-ownership.sh
 tests/shared-projects.sh
+tests/shared-projects-setup.sh
 tests/brain-env-readers.sh
 tests/publish-guard.sh
 auto-commit.sh

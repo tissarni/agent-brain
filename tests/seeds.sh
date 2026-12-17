@@ -59,7 +59,7 @@ case_seed_placeholders() {
 case_seed_brain_env() {
   local want got
   got=$(/usr/bin/grep -v '^#' "$ROOT/.seed/brain.env")
-  want=$(printf '%s\n' 'CODE_ROOT=~/projects' 'PROTECTED_BRANCHES=main dev' DEFAULT_BACKEND=claude NOTIFY= DOCS_SITE_DIR= DOCS_URL= HTML_THEME= CONTEXT_GUARD_THRESHOLD=150000)
+  want=$(printf '%s\n' 'CODE_ROOT=~/projects' 'PROTECTED_BRANCHES=main dev' DEFAULT_BACKEND=claude NOTIFY= DOCS_SITE_DIR= DOCS_URL= HTML_THEME= CONTEXT_GUARD_THRESHOLD=150000 PROJECTS_REMOTE=)
   [ "$got" = "$want" ] && pass seed-brain-env || fail seed-brain-env "got: $(echo "$got" | paste -s -d,)"
 }
 
