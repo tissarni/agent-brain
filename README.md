@@ -52,7 +52,9 @@ main's `_index.md` is generated from its subs' frontmatter by `/rollup`, which r
 - **Agent sessions** start in this directory, load `AGENTS.md`, and act through skills.
 - **The Stop hook** (`auto-commit.sh`) runs at the end of every session: it syncs the
   skills mirror, stages everything, and commits as `vault: <areas> (<n> files)`. It never
-  pushes; push `main` yourself.
+  pushes the brain; push `main` yourself. When `brain.env` sets `PROJECTS_REMOTE` and the
+  projects folder is a clone of a shared repository, the hook first commits that clone,
+  pulls by merge and pushes it, and the brain's own commit no longer stages the projects folder.
 - **The journaling skills** (`/rollup`, `/day-log`, Mondays `/week-recap`) run from system timers (systemd on Linux and WSL2, launchd on macOS) that
   `./setup.sh --journal y` installs: weekdays 23:30 `/rollup` and `/day-log`, Mondays 06:00 the
   same, then `/week-recap`. By hand otherwise.
