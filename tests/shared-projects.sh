@@ -289,6 +289,13 @@ case_brain_does_not_stage_clone() {
     && pass brain-does-not-stage-clone || fail brain-does-not-stage-clone "02-projects in the brain commit"
 }
 
+case_resolve_skill_exists() {
+  local n
+  n=$(grep -o 'run /[a-z-]*"' "$ROOT/auto-commit.sh" | head -1 | sed 's|run /||; s|"||')
+  [ "$n" = "sync-resolve" ] && [ -f "$ROOT/.agents/skills/$n/SKILL.md" ] \
+    && pass resolve-skill-exists || fail resolve-skill-exists "hook names '$n'"
+}
+
 case_off_unchanged
 case_key_without_clone
 case_local_change_pushed
@@ -305,6 +312,7 @@ case_conflict_on_index_only
 case_conflict_index_and_note
 case_one_json_object
 case_brain_does_not_stage_clone
+case_resolve_skill_exists
 
 echo "$passed passed, $failed failed"
 [ "$failed" -eq 0 ]

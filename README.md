@@ -99,9 +99,13 @@ A second machine: clone the brain, `git remote add template <public template url
 `git remote set-url --push template DISABLED`, then `./setup.sh --update`.
 
 At each session end the hook commits the shared clone, pulls by merge and pushes it. A merge
-conflict is aborted and reported; resolve it by hand for now, inside `02-projects`: `git status`,
-edit the conflicted files, `git add`, `git commit`; the next session end pushes. A `/sync-resolve`
-skill is planned, not shipped. Switching back to a tracked folder is manual.
+conflict is aborted and reported. `/sync-resolve` redoes the merge with you: it shows both sides
+of each conflicted note with author and commit subject, keeps both by default, writes only what
+you approve, regenerates indexes, then pushes. Switching back to a tracked folder is manual.
+
+Team rules go in `AGENTS.md` at the root of the shared repository (so `02-projects/AGENTS.md`):
+conventions for everyone's work on the shared notes. Every brain reads it after the
+constitution, and each person's `AGENTS.local.md` still wins on a conflict.
 
 ## Prerequisites
 

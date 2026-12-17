@@ -1,6 +1,6 @@
 # Vault Constitution
 
-Read `AGENTS.local.md` next, if it exists: it adds to this file and wins on a conflict.
+Read, in this order: this file; `AGENTS.md` at the root of the projects folder (`02-projects/`), the team rules, if it exists; `AGENTS.local.md`, if it exists, which adds to both and wins on a conflict.
 
 ## Agent conduct (token discipline)
 - Be concise: answer first, no preamble, no restating the question, no closing recap.
@@ -53,6 +53,7 @@ This vault must stay usable from any agent tool, not just Claude Code.
 | `.agents/skills/` | **Canonical skills.** Cross-client Agent Skills convention. Edit here. |
 | `.claude/skills/` | Generated mirror, for Claude Code only. Never edit directly. |
 | `AGENTS.local.md` | **Yours**: who you are, the active projects, local rules. Read right after this file; wins on a conflict. |
+| `02-projects/AGENTS.md` | **The team's**, when projects are shared: rules for everyone's work on the shared notes. Lives in the shared repository, not the template. |
 | `brain.env` | **Yours**: the settings scripts read, one `KEY=value` per line. Never sourced, no secrets. |
 | `template.manifest` | The paths the template owns. Everything else is yours. |
 
