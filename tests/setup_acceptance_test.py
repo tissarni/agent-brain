@@ -286,5 +286,72 @@ class AcceptanceTests(unittest.TestCase):
         self.assertTrue(marker.exists(), 'explicit live path never reached installed backend fake')
 
 
+class SharedProjectsChecks(unittest.TestCase):
+    """The four 'shared projects' checks of setup-check.py, one pass and one fail each."""
+    REMOTE = 'git@example.invalid:team/projects.git'
+
+    def statuses(self, remote=REMOTE, clone=True, origin=REMOTE, tracked=False, exclude=True):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            brain, home = tmp / 'brain', tmp / 'home'
+            (brain / '_templates').mkdir(parents=True)
+            (home / '.config/handoff').mkdir(parents=True)
+            (brain / 'brain.env').write_text('DEFAULT_BACKEND=claude\n' + ('PROJECTS_REMOTE=' + remote + '\n' if remote else ''))
+            (brain / 'AGENTS.local.md').write_text('x\n')
+            (brain / '_templates/handoff-defaults.yml').write_text('x: 1\n')
+            (home / '.config/handoff/config.env').write_text(
+                'VAULT=' + str(brain) + '\nHANDOFF_DEFAULTS=_templates/handoff-defaults.yml\nHANDOFF_PROJECTS=02-projects\n')
+            ident = dict(GIT_AUTHOR_NAME='t', GIT_AUTHOR_EMAIL='t@example.invalid',
+                         GIT_COMMITTER_NAME='t', GIT_COMMITTER_EMAIL='t@example.invalid')
+            env = {k: v for k, v in os.environ.items() if k not in ('VAULT', 'HANDOFF_DEFAULTS', 'HANDOFF_PROJECTS')}
+            env.update(HOME=str(home), **ident)
+
+            def git(cwd, *argv):
+                subprocess.run(['git', *argv], cwd=cwd, env=env, check=True, capture_output=True)
+
+            git(brain, 'init', '-q', '-b', 'main')
+            projects = brain / '02-projects'
+            projects.mkdir()
+            if tracked:
+                (projects / 'note.md').write_text('n\n')
+            git(brain, 'add', '-A')
+            git(brain, 'commit', '-qm', 'brain')
+            if clone:
+                git(projects, 'init', '-q', '-b', 'main')
+                git(projects, 'remote', 'add', 'origin', origin)
+            if exclude:
+                with open(brain / '.git/info/exclude', 'a') as fh:
+                    fh.write('/02-projects/\n')
+            p = subprocess.run([sys.executable, str(ROOT / 'setup-check.py'), '--brain', str(brain), '--json'],
+                               env=env, text=True, capture_output=True)
+            return {r['check']: r['status'] for r in json.loads(p.stdout)['results']}
+
+    NAMES = ['clone', 'origin', 'untracked', 'exclude']
+
+    def only(self, st, failing):
+        for n in self.NAMES:
+            want = 'FAIL' if n == failing else 'PASS'
+            self.assertEqual(st.get('shared projects: ' + n), want, n + ' ' + str(st))
+
+    def test_all_pass(self):
+        self.only(self.statuses(), None)
+
+    def test_clone_fails_without_git_dir(self):
+        self.assertEqual(self.statuses(clone=False)['shared projects: clone'], 'FAIL')
+
+    def test_origin_fails_on_other_remote(self):
+        self.only(self.statuses(origin='git@example.invalid:other/projects.git'), 'origin')
+
+    def test_untracked_fails_when_brain_tracks_files(self):
+        self.only(self.statuses(tracked=True), 'untracked')
+
+    def test_exclude_fails_without_line(self):
+        self.only(self.statuses(exclude=False), 'exclude')
+
+    def test_nothing_printed_when_key_empty(self):
+        st = self.statuses(remote='')
+        self.assertFalse([k for k in st if k.startswith('shared projects')])
+
+
 if __name__ == '__main__':
     unittest.main()

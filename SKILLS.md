@@ -27,6 +27,7 @@ Choice already made       /adr <name> <title>
 A decision reversed       /supersede <ADR>
 A sub is finished         /ship <sub>
 After any status change   /rollup <main>
+Sync hook reported a conflict  /sync-resolve
 
 On demand                 /project-init · /doc-build · /md-html · /team-doc
 
@@ -162,6 +163,19 @@ decisions section already summarises them. **Prints to the terminal, writes noth
 If `_index.md` contradicts a sub's `current.md`, it says so and offers `/rollup`.
 
 ---
+
+## /sync-resolve
+
+**When:** the Stop hook reported `shared projects: merge conflict` or `a merge is in
+progress`. "sync resolve", "resolve the sync conflict".
+**Argument:** `unattended` makes it refuse. Interactive only.
+
+Starts the merge in the shared projects clone, shows both sides of each conflicted note with
+author and commit subject, proposes the text with both kept and labelled, and writes only what
+you approve. Indexes are regenerated, never hand-merged. It refuses outside a merge, never
+takes one side wholesale and never forces. Then it pushes through `auto-commit.sh` and lists
+the notes that came in cleanly on your subs, since clean merges can still contradict.
+`git merge --abort` is the way back at every question.
 
 ## /rollup
 
@@ -486,6 +500,7 @@ report is the agent's account of its own work.
 | `/project-status` | before a work session | nothing (terminal only) |
 | `/ship` | a sub-project is finished | `<sub>/summary.md` + `context.md` + `/rollup` |
 | `/rollup` | after any sub status change | `02-projects/<main>/_index.md` |
+| `/sync-resolve` | the hook reports a shared-projects conflict | the shared clone: merge commit, then a push |
 | `/project-init` | new project or sub | `02-projects/…` + the `AGENTS.local.md` tree |
 | `/decision-needed` | facing a choice | `decisions/ADR-NNN.md` + `context.md` |
 | `/adr` | choice already made | `decisions/ADR-NNN.md` + `context.md` |

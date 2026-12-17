@@ -11,6 +11,8 @@ SKILLS.md
 template.manifest
 template-files.sh
 tests/template-ownership.sh
+tests/shared-projects.sh
+tests/shared-projects-setup.sh
 tests/brain-env-readers.sh
 tests/publish-guard.sh
 auto-commit.sh
@@ -60,6 +62,7 @@ _templates/sub-current.md
 .agents/skills/rollup
 .agents/skills/ship
 .agents/skills/supersede
+.agents/skills/sync-resolve
 .agents/skills/team-doc
 .agents/skills/week-recap
 .claude/skills/adr
@@ -78,6 +81,7 @@ _templates/sub-current.md
 .claude/skills/rollup
 .claude/skills/ship
 .claude/skills/supersede
+.claude/skills/sync-resolve
 .claude/skills/team-doc
 .claude/skills/week-recap
 

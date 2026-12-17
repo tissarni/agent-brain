@@ -476,6 +476,40 @@ def main(argv=None):
         return 'brain and installed launcher roots agree; no login/model request made'
 
     check('configuration', configuration)
+    shared_remote = config.get('PROJECTS_REMOTE', '')
+    if shared_remote:
+        # Shared mode (key non-empty, read raw): four checks, so the name says what failed.
+        genv = git_environment(dict(os.environ))
+        projects = brain / '02-projects'
+
+        def git_out(cwd, *argv):
+            p = subprocess.run(['git', *argv], cwd=cwd, env=genv, stdin=subprocess.DEVNULL,
+                               stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=60)
+            require(p.returncode == 0, 'git failed')
+            return p.stdout
+
+        def shared_clone():
+            require((projects / '.git').exists(), 'no clone')
+            return '02-projects holds its own git clone'
+
+        def shared_origin():
+            require(git_out(projects, 'remote', 'get-url', 'origin').rstrip('\n') == shared_remote, 'other origin')
+            return "the clone's origin equals PROJECTS_REMOTE"
+
+        def shared_untracked():
+            require(not git_out(brain, 'ls-files', '--', '02-projects').strip(), 'tracked files')
+            return 'the brain tracks no file under 02-projects'
+
+        def shared_exclude():
+            path = Path(git_out(brain, 'rev-parse', '--git-path', 'info/exclude').strip())
+            path = path if path.is_absolute() else brain / path
+            require('/02-projects/' in plain_file(path).splitlines(), 'no exclude line')
+            return 'the brain excludes /02-projects/'
+
+        check('shared projects: clone', shared_clone)
+        check('shared projects: origin', shared_origin)
+        check('shared projects: untracked', shared_untracked)
+        check('shared projects: exclude', shared_exclude)
     for command in ['git', 'handoff-launch', 'handoff-orchestrate', 'brief-check']:
         check(command, lambda command=command: str(shutil.which(command) or require(False, 'missing command')))
     backend = args.backend or config.get('DEFAULT_BACKEND', 'claude')
