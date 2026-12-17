@@ -17,7 +17,7 @@ what agents read as truth); a **conflict marker committed**.
 
 Hard rules: never `git checkout --ours`/`--theirs`, `-X ours`/`-X theirs`, `git reset --hard`
 (except on an `_index.md`); never a rebase; never a force push; write nothing before the
-person says yes. The way back is `git -C 02-projects merge --abort`: offer it at every question.
+person says yes. The way back is `git merge --abort`, run as `git -C 02-projects merge --abort`: offer it at every question.
 
 **The merge check**, run before every write, `git add` and commit below:
 `git -C 02-projects rev-parse -q --verify MERGE_HEAD` must print a sha. Nothing printed: stop
