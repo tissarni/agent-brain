@@ -32,9 +32,11 @@ and write nothing.
      between two people's text. Print the manual steps (steps 2 to 7, by hand) and stop.
 2. **Start or find the merge.** If `MERGE_HEAD` exists (merge check), continue at step 3.
    Otherwise: `git -C 02-projects status --porcelain` prints something → report it and stop
-   (the hook commits only at turn end). Else run
-   `git -C 02-projects pull --no-rebase --ff --no-edit`. Clean → go to step 7, report what came
-   in, stop. Failed with no `MERGE_HEAD` → report git's message and stop. A conflict leaves
+   (the hook commits only at turn end). Else note the commit the clone is on,
+   `git -C 02-projects rev-parse HEAD`, as `BEFORE`: note the sha, as with `OURS`, and note it
+   before the pull, because the hook run at step 7 pulls again and resets `ORIG_HEAD`. Then run
+   `git -C 02-projects pull --no-rebase --ff --no-edit`. Clean → go to step 7, then step 8,
+   then stop. Failed with no `MERGE_HEAD` → report git's message and stop. A conflict leaves
    `MERGE_HEAD`: only now does anything get resolved.
 3. **List.** `git -C 02-projects diff --name-only --diff-filter=U`. Split off the `_index.md`
    files (step 5). The rest are notes: one at a time, step 4.
@@ -68,7 +70,9 @@ and write nothing.
 8. **What came in cleanly.** Two edits in different sections of one note merge without a
    conflict and can still contradict. For each sub of step 6, list
    `git -C 02-projects diff --name-only $OURS HEAD -- <main>/subprojects/<sub>/` for the
-   person to read. After a clean pull at step 2 there is no `OURS`: use `ORIG_HEAD`.
+   person to read. After a clean pull at step 2 there is no `OURS` and no sub from step 6: list
+   `git -C 02-projects diff --name-only $BEFORE HEAD` in full. When it prints nothing, say
+   nothing came in.
 9. Last, apply the rules filed under `### /sync-resolve` in `AGENTS.local.md` § Local rules,
    if there are any.
 
